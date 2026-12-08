@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.diablozwu.aagentpydroid">
     <uses-permission android:name="android.permission.INTERNET"/>
-    <application android:label="AAgent Pydroid"
+    <application android:label="AAgent Pydroid Pro"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
         android:hardwareAccelerated="true"
         android:allowBackup="false">
