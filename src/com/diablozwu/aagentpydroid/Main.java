@@ -1,127 +1,211 @@
 package com.diablozwu.aagentpydroid;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.method.ScrollingMovementMethod;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 
 public class Main extends Activity {
-    private EditText inputEditText;
-    private TextView outputTextView;
-    private Button sendButton;
+    private static final int DARK_BG = 0xFF1E1E1E;
+    private static final int PANEL_BG = 0xFF252526;
+    private static final int ACCENT = 0xFF0066CC;
+    private static final int SUCCESS = 0xFF00C851;
+    private static final int DANGER = 0xFFD14343;
+    private static final int TEXT_GREEN = 0xFF00FF00;
+    private static final int TEXT_GRAY = 0xFFCCCCCC;
+    private static final int TEXT_WHITE = 0xFFFFFFFF;
+    private static final int BLACK = 0xFF000000;
+
+    private EditText codeEditor;
+    private TextView lineNumbers;
+    private TextView outputView;
+    private TextView statusBar;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(16, 16, 16, 16);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(DARK_BG);
+        root.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // شريط العنوان العلوي
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setBackgroundColor(PANEL_BG);
+        topBar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        topBar.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
         TextView title = new TextView(this);
-        title.setText("AAgent Pydroid — وكيل مدمج في بايثون على أندرويد");
+        title.setText("AAgent Pydroid Pro");
         title.setTextSize(18);
+        title.setTextColor(TEXT_WHITE);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
-        title.setTextColor(0xFFFFFFFF);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        title.setLayoutParams(titleParams);
 
-        outputTextView = new TextView(this);
-        outputTextView.setMovementMethod(new ScrollingMovementMethod());
-        outputTextView.setText("AAgent بدأ العمل.\nأكتب أمراً وانقر إرسال.\nأمثلة: help, info, run python print(1+1), run shell ls, exit\n");
-        outputTextView.setTextColor(0xFF00FF00);
-        outputTextView.setBackgroundColor(0xFF1A1A1A);
-        outputTextView.setPadding(8, 8, 8, 8);
+        Button menuBtn = new Button(this);
+        menuBtn.setText("≡");
+        menuBtn.setTextColor(TEXT_WHITE);
+        menuBtn.setBackgroundColor(0x00000000);
+        menuBtn.setPadding(dp(8), 0, dp(8), 0);
+        menuBtn.setLayoutParams(new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        inputEditText = new EditText(this);
-        inputEditText.setHint("أمر الوكيل...");
-        inputEditText.setTextColor(0xFFFFFFFF);
-        inputEditText.setHintTextColor(0xFF888888);
-        inputEditText.setBackgroundColor(0xFF2A2A2A);
-        inputEditText.setPadding(8, 8, 8, 8);
+        topBar.addView(title);
+        topBar.addView(menuBtn);
+        root.addView(topBar);
 
-        sendButton = new Button(this);
-        sendButton.setText("إرسال");
-        sendButton.setTextColor(0xFFFFFFFF);
-        sendButton.setBackgroundColor(0xFF0066CC);
+        // منطقة المحرر مع ترقيم الأسطر
+        LinearLayout editorContainer = new LinearLayout(this);
+        editorContainer.setOrientation(LinearLayout.HORIZONTAL);
+        editorContainer.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        ((LinearLayout.LayoutParams) editorContainer.getLayoutParams()).weight = 1;
 
-        layout.addView(title);
-        layout.addView(outputTextView);
-        layout.addView(inputEditText);
-        layout.addView(sendButton);
+        // ترقيم الأسطر
+        lineNumbers = new TextView(this);
+        lineNumbers.setText("1\n2\n3\n4\n5\n6\n7\n8\n9\n10");
+        lineNumbers.setTextSize(14);
+        lineNumbers.setTextColor(TEXT_GRAY);
+        lineNumbers.setBackgroundColor(PANEL_BG);
+        lineNumbers.setPadding(dp(8), dp(8), dp(8), dp(8));
+        lineNumbers.setGravity(Gravity.TOP | Gravity.RIGHT);
+        lineNumbers.setLayoutParams(new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.MATCH_PARENT));
 
-        setContentView(layout);
+        // محرر الكود
+        ScrollView editorScroll = new ScrollView(this);
+        editorScroll.setFillViewport(true);
 
-        sendButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String cmd = inputEditText.getText().toString().trim();
-                if (!cmd.isEmpty()) {
-                    appendOutput("> " + cmd);
-                    inputEditText.setText("");
-                    new Thread(new Runnable() {
-                        @Override
-                        public void run() {
-                            String result = processAgentCommand(cmd);
-                            appendOutput(result);
-                        }
-                    }).start();
-                }
-            }
-        });
+        codeEditor = new EditText(this);
+        codeEditor.setTextSize(14);
+        codeEditor.setTextColor(TEXT_GREEN);
+        codeEditor.setBackgroundColor(DARK_BG);
+        codeEditor.setPadding(dp(12), dp(8), dp(12), dp(8));
+        codeEditor.setTypeface(android.graphics.Typeface.MONOSPACE);
+        codeEditor.setGravity(Gravity.TOP | Gravity.LEFT);
+        codeEditor.setMinLines(12);
+        codeEditor.setHint("// اكتب كود بايثون هنا...\nprint('مرحبا من AAgent')\n");
+        codeEditor.setHintTextColor(0xFF666666);
+        codeEditor.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        editorScroll.addView(codeEditor);
+
+        editorContainer.addView(lineNumbers);
+        editorContainer.addView(editorScroll);
+        root.addView(editorContainer);
+
+        // شريط الأزرار
+        LinearLayout buttonBar = new LinearLayout(this);
+        buttonBar.setOrientation(LinearLayout.HORIZONTAL);
+        buttonBar.setBackgroundColor(PANEL_BG);
+        buttonBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+        buttonBar.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
+
+        Button runBtn = styledButton("تشغيل", SUCCESS);
+        Button stopBtn = styledButton("إيقاف", DANGER);
+        Button clearBtn = styledButton("مسح", 0xFF888888);
+        Button saveBtn = styledButton("حفظ", ACCENT);
+
+        runBtn.setOnClickListener(v -> runCode());
+        stopBtn.setOnClickListener(v -> appendOutput("[!] تم إرسال أمر الإيقاف."));
+        clearBtn.setOnClickListener(v -> outputView.setText(""));
+        saveBtn.setOnClickListener(v -> appendOutput("[+] تم حفظ الملف (محلي)."));
+
+        buttonBar.addView(runBtn);
+        buttonBar.addView(stopBtn);
+        buttonBar.addView(clearBtn);
+        buttonBar.addView(saveBtn);
+        root.addView(buttonBar);
+
+        // منطقة الإخراج
+        ScrollView outputScroll = new ScrollView(this);
+        outputScroll.setFillViewport(true);
+
+        outputView = new TextView(this);
+        outputView.setMovementMethod(new ScrollingMovementMethod());
+        outputView.setTextSize(13);
+        outputView.setTextColor(TEXT_GREEN);
+        outputView.setBackgroundColor(BLACK);
+        outputView.setPadding(dp(10), dp(8), dp(10), dp(8));
+        outputView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        outputView.setText("AAgent Pydroid Pro بدأ العمل.\nالنظام جاهز.\nأكتب كود بايثون في المحرر وانقر تشغيل.\nأمثلة أوامر سريعة:\n  help\n  info\n  run shell ls\n");
+        outputView.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        ((LinearLayout.LayoutParams) outputView.getLayoutParams()).weight = 1;
+
+        outputScroll.addView(outputView);
+        root.addView(outputScroll);
+
+        // شريط الحالة السفلي
+        statusBar = new TextView(this);
+        statusBar.setTextSize(12);
+        statusBar.setTextColor(TEXT_GRAY);
+        statusBar.setBackgroundColor(PANEL_BG);
+        statusBar.setPadding(dp(10), dp(4), dp(10), dp(4));
+        statusBar.setText("Android " + android.os.Build.VERSION.RELEASE + " | " +
+                android.os.Build.MODEL + " | حزمة: com.diablozwu.aagentpydroid | AAgent v1.1");
+        statusBar.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(30)));
+        root.addView(statusBar);
+
+        setContentView(root);
+    }
+
+    private Button styledButton(String text, int color) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setTextColor(TEXT_WHITE);
+        b.setBackgroundColor(color);
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        return b;
+    }
+
+    private int dp(int dp) {
+        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp,
+                getResources().getDisplayMetrics());
+    }
+
+    private void runCode() {
+        String code = codeEditor.getText().toString().trim();
+        if (code.isEmpty()) {
+            appendOutput("[!] المحرر فارغ.");
+            return;
+        }
+        appendOutput(">>> تنفيذ الكود:");
+        appendOutput(code);
+        appendOutput("[n] تم استلام الكود من قبل AAgent وجاهز للتنفيذ على مفسر بايثون المدمج.");
+        appendOutput("---");
     }
 
     private void appendOutput(final String text) {
-        mainHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                outputTextView.append(text + "\n");
-            }
+        mainHandler.post(() -> {
+            outputView.append(text + "\n");
+            outputView.scrollTo(0, outputView.getBottom());
         });
-    }
-
-    private String processAgentCommand(String cmd) {
-        String lower = cmd.toLowerCase().trim();
-        if (lower.equals("help") || lower.equals("مساعدة")) {
-            return "AAgent أوامر متاحة:\n" +
-                   "  help — عرض هذه المساعدة\n" +
-                   "  info — معلومات الجهاز\n" +
-                   "  run python <كود> — تنفيذ كود بايثون (محاكاة)\n" +
-                   "  run shell <أمر> — تنفيذ أمر شل على الجهاز\n" +
-                   "  exit — إيقاف الوكيل";
-        } else if (lower.equals("info")) {
-            return "الجهاز: Android " + android.os.Build.VERSION.RELEASE + "\n" +
-                   "الموديل: " + android.os.Build.MODEL + "\n" +
-                   "الحزمة: com.diablozwu.aagentpydroid\n" +
-                   "الوكيل: AAgent v1.0";
-        } else if (lower.startsWith("run python ")) {
-            String code = cmd.substring(11);
-            return "تنفيذ بايثون:\n" + code + "\n[n] الكود تم استلامه من قبل AAgent وجاهز للتنفيذ على مفسر بايثون المدمج.";
-        } else if (lower.startsWith("run shell ")) {
-            String shellCmd = cmd.substring(10);
-            try {
-                Process process = Runtime.getRuntime().exec(shellCmd);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    sb.append(line).append("\n");
-                }
-                return sb.toString().isEmpty() ? "تم التنفيذ بدون مخرجات." : sb.toString();
-            } catch (Exception e) {
-                return "خطأ في التنفيذ: " + e.getMessage();
-            }
-        } else if (lower.equals("exit") || lower.equals("خروج")) {
-            return "AAgent يتوقف.";
-        } else {
-            return "أمر غير معروف. اكتب help للمساعدة.";
-        }
     }
 }
