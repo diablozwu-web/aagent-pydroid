@@ -1,7 +1,6 @@
 package com.diablozwu.aagentpydroid;
 
 import android.app.Activity;
-import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,24 +11,22 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import android.graphics.Typeface;
+import android.graphics.Color;
 
 public class Main extends Activity {
-    private static final int DARK_BG = 0xFF1E1E1E;
-    private static final int PANEL_BG = 0xFF252526;
-    private static final int ACCENT = 0xFF0066CC;
-    private static final int SUCCESS = 0xFF00C851;
-    private static final int DANGER = 0xFFD14343;
-    private static final int TEXT_GREEN = 0xFF00FF00;
-    private static final int TEXT_GRAY = 0xFFCCCCCC;
-    private static final int TEXT_WHITE = 0xFFFFFFFF;
-    private static final int BLACK = 0xFF000000;
+    private static final int DARK_BG = Color.parseColor("#1E1E1E");
+    private static final int PANEL_BG = Color.parseColor("#252526");
+    private static final int ACCENT = Color.parseColor("#0066CC");
+    private static final int SUCCESS = Color.parseColor("#00C851");
+    private static final int DANGER = Color.parseColor("#D14343");
+    private static final int TEXT_GREEN = Color.parseColor("#00FF00");
+    private static final int TEXT_GRAY = Color.parseColor("#CCCCCC");
+    private static final int TEXT_WHITE = Color.parseColor("#FFFFFF");
+    private static final int BLACK = Color.parseColor("#000000");
 
     private EditText codeEditor;
     private TextView lineNumbers;
@@ -60,7 +57,7 @@ public class Main extends Activity {
         title.setText("AAgent Pydroid Pro");
         title.setTextSize(18);
         title.setTextColor(TEXT_WHITE);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setTypeface(null, Typeface.BOLD);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         title.setLayoutParams(titleParams);
@@ -84,7 +81,6 @@ public class Main extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0));
         ((LinearLayout.LayoutParams) editorContainer.getLayoutParams()).weight = 1;
 
-        // ترقيم الأسطر
         lineNumbers = new TextView(this);
         lineNumbers.setText("1\n2\n3\n4\n5\n6\n7\n8\n9\n10");
         lineNumbers.setTextSize(14);
@@ -94,7 +90,6 @@ public class Main extends Activity {
         lineNumbers.setGravity(Gravity.TOP | Gravity.RIGHT);
         lineNumbers.setLayoutParams(new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // محرر الكود
         ScrollView editorScroll = new ScrollView(this);
         editorScroll.setFillViewport(true);
 
@@ -103,7 +98,7 @@ public class Main extends Activity {
         codeEditor.setTextColor(TEXT_GREEN);
         codeEditor.setBackgroundColor(DARK_BG);
         codeEditor.setPadding(dp(12), dp(8), dp(12), dp(8));
-        codeEditor.setTypeface(android.graphics.Typeface.MONOSPACE);
+        codeEditor.setTypeface(Typeface.MONOSPACE);
         codeEditor.setGravity(Gravity.TOP | Gravity.LEFT);
         codeEditor.setMinLines(12);
         codeEditor.setHint("// اكتب كود بايثون هنا...\nprint('مرحبا من AAgent')\n");
@@ -130,10 +125,18 @@ public class Main extends Activity {
         Button clearBtn = styledButton("مسح", 0xFF888888);
         Button saveBtn = styledButton("حفظ", ACCENT);
 
-        runBtn.setOnClickListener(v -> runCode());
-        stopBtn.setOnClickListener(v -> appendOutput("[!] تم إرسال أمر الإيقاف."));
-        clearBtn.setOnClickListener(v -> outputView.setText(""));
-        saveBtn.setOnClickListener(v -> appendOutput("[+] تم حفظ الملف (محلي)."));
+        runBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { runCode(); }
+        });
+        stopBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { appendOutput("[!] تم إرسال أمر الإيقاف."); }
+        });
+        clearBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { outputView.setText(""); }
+        });
+        saveBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { appendOutput("[+] تم حفظ الملف (محلي)."); }
+        });
 
         buttonBar.addView(runBtn);
         buttonBar.addView(stopBtn);
@@ -151,7 +154,7 @@ public class Main extends Activity {
         outputView.setTextColor(TEXT_GREEN);
         outputView.setBackgroundColor(BLACK);
         outputView.setPadding(dp(10), dp(8), dp(10), dp(8));
-        outputView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        outputView.setTypeface(Typeface.MONOSPACE);
         outputView.setText("AAgent Pydroid Pro بدأ العمل.\nالنظام جاهز.\nأكتب كود بايثون في المحرر وانقر تشغيل.\nأمثلة أوامر سريعة:\n  help\n  info\n  run shell ls\n");
         outputView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0));
@@ -167,7 +170,7 @@ public class Main extends Activity {
         statusBar.setBackgroundColor(PANEL_BG);
         statusBar.setPadding(dp(10), dp(4), dp(10), dp(4));
         statusBar.setText("Android " + android.os.Build.VERSION.RELEASE + " | " +
-                android.os.Build.MODEL + " | حزمة: com.diablozwu.aagentpydroid | AAgent v1.1");
+                android.os.Build.MODEL + " | حزمة: com.diablozwu.aagentpydroid | AAgent v1.2");
         statusBar.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(30)));
         root.addView(statusBar);
@@ -203,9 +206,11 @@ public class Main extends Activity {
     }
 
     private void appendOutput(final String text) {
-        mainHandler.post(() -> {
-            outputView.append(text + "\n");
-            outputView.scrollTo(0, outputView.getBottom());
+        mainHandler.post(new Runnable() {
+            public void run() {
+                outputView.append(text + "\n");
+                outputView.scrollTo(0, outputView.getBottom());
+            }
         });
     }
 }
